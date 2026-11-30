@@ -18,3 +18,13 @@
 @media(max-width:760px){.account-button{padding:8px;font-size:13px}}
 @media(max-width:430px){.top-actions{gap:4px}.top-actions .export{gap:4px;padding:7px}.export>span:last-child{display:none}.account-button{padding:7px}.top .brand{font-size:27px}.top nav button{padding-inline:6px}}
 @media(max-width:365px){.top{height:auto;flex-wrap:wrap;padding-block:9px;row-gap:5px}.top nav{order:1;flex-basis:100%}}
+
+.seat-list{list-style:none;padding:0 3px;margin:12px -3px 0;max-height:min(46vh,350px);overflow:auto;overscroll-behavior:contain}
+.seat-row{display:grid;grid-template-columns:52px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #e2e3db}
+.seat-row:last-child{border-bottom:0}
+.seat-name{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.seat-position,.seat-arrow{min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:#fffdf8}
+.seat-position{padding-inline:4px;font-size:16px}
+.seat-arrow{font-size:19px;color:var(--pine)}
+.seat-arrow:hover:not(:disabled){background:#e9ede4}
+#fields #orderFeedback{margin:8px 0 0;font-size:13px}

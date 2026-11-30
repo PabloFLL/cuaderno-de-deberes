@@ -8,6 +8,7 @@ const icons = {
   cards:'<rect x="8" y="3" width="12" height="16" rx="2"/><path d="m5 7-2 1 2 13 10-1"/>',
   x:'<path d="m6 6 12 12M18 6 6 18"/>', check:'<path d="m4 12 5 5L20 6"/>',
   undo:'<path d="M4 10h10a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5" transform="translate(0 -2)"/>',
+  order:'<path d="M3 6h11M3 12h9M3 18h6m9-14v16m-3-3 3 3 3-3"/>',
   chart:'<path d="M4 20V13m7 7V8m7 12V3"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>'
 };
 function icon(name){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
@@ -39,7 +40,7 @@ function showSaveState(){
   const local=storageOK?'Guardado en este navegador':'Guardado local no disponible · Descarga el Excel';
   const state=accountId?(cloudBusy?'Guardando en tu cuenta…':'Guardado en tu cuenta'):local;
   $('saveState').textContent=[state,statuses.get(gid)].filter(Boolean).join(' · ');
-  document.querySelectorAll('#answers button, #rows select, #newTask, #newGroup').forEach(button=>button.disabled=cloudBusy);
+  document.querySelectorAll('#answers button, #rows select, #newTask, #newGroup, #orderStudents').forEach(button=>button.disabled=cloudBusy);
   $('undo').disabled=cloudBusy || !task().history.length;
 }
 const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
@@ -141,8 +142,100 @@ $('close').onclick=()=>$('modal').close();
 $('newGroup').onclick=()=>dialog('group','Crear clase','<label for="name">Nombre de la clase</label><input id="name" required maxlength="70" placeholder="Por ejemplo, 2.º B"><label for="names">Alumnos · uno por línea</label><textarea id="names" required rows="5" placeholder="Nombre y apellidos"></textarea><label for="first">Primera tarea</label><input id="first" required maxlength="100" placeholder="Por ejemplo, Ejercicios de fracciones">','<button class="dark">Crear y empezar</button>');
 $('newTask').onclick=()=>dialog('task','Nueva tarea','<p id="forClass"></p><label for="name">Nombre de la tarea</label><input id="name" required maxlength="100" placeholder="Por ejemplo, Lectura del capítulo 3">','<button class="dark">Empezar repaso</button>');
 $('newTask').addEventListener('click',()=>{$('forClass').textContent='Se asignará a los '+group().students.length+' alumnos de '+group().name+'.';});
+
+let seatingOrder;
+let savingOrder = false;
+const sameOrder = (left, right) => left.length === right.length && left.every((id, i) => id === right[i]);
+
+$('orderStudents').onclick = () => {
+  const { id, name, students } = group();
+  seatingOrder = { groupId: id, original: students.map(student => student.id), draft: [...students] };
+  dialog('order', 'Orden de clase',
+    '<p id="orderHelp"></p><ol id="seatList" class="seat-list" aria-label="Alumnos en orden de repaso"></ol><p id="orderFeedback" role="status"></p>',
+    '<button class="dark" id="saveOrder" type="submit">Guardar orden</button>');
+  $('orderHelp').textContent = name + ' · Usa las flechas o elige un número para mover a un alumno.';
+  renderSeatList();
+};
+
+function renderSeatList(focusIndex, focusControl) {
+  const { original, draft } = seatingOrder;
+  const list = $('seatList');
+  list.replaceChildren(...draft.map((student, index) => {
+    const row = tag('li', '', 'seat-row');
+    const position = document.createElement('select');
+    position.className = 'seat-position';
+    position.setAttribute('aria-label', 'Posición de ' + student.name);
+    for (let i = 0; i < draft.length; i++) position.add(new Option(i + 1, i));
+    position.value = index;
+    position.onchange = () => moveStudent(index, Number(position.value), 0);
+
+    const name = tag('span', student.name, 'seat-name');
+    const up = tag('button', '↑', 'seat-arrow');
+    const down = tag('button', '↓', 'seat-arrow');
+    up.type = down.type = 'button';
+    up.setAttribute('aria-label', 'Subir a ' + student.name);
+    down.setAttribute('aria-label', 'Bajar a ' + student.name);
+    up.disabled = index === 0;
+    down.disabled = index === draft.length - 1;
+    up.onclick = () => moveStudent(index, index - 1, 2);
+    down.onclick = () => moveStudent(index, index + 1, 3);
+    row.append(position, name, up, down);
+    return row;
+  }));
+  $('saveOrder').disabled = sameOrder(original, draft.map(student => student.id));
+  if (focusIndex === undefined) return;
+  const row = list.children[focusIndex];
+  const control = row.children[focusControl];
+  (control.disabled ? row.firstElementChild : control).focus();
+}
+
+function moveStudent(from, to, focusControl) {
+  const { draft } = seatingOrder;
+  const [student] = draft.splice(from, 1);
+  draft.splice(to, 0, student);
+  renderSeatList(to, focusControl);
+  $('orderFeedback').textContent = student.name + ' · Posición ' + (to + 1) + ' de ' + draft.length;
+}
+
+async function saveSeatingOrder() {
+  if (savingOrder || $('saveOrder').disabled) return;
+  const { groupId, original, draft } = seatingOrder;
+  const desired = draft.map(student => student.id);
+  let latest;
+  savingOrder = true;
+  $('seatList').inert = true;
+  $('saveOrder').disabled = $('close').disabled = true;
+  $('orderFeedback').textContent = 'Guardando orden…';
+  const saved = await change(groupId, current => {
+    const currentIds = current.students.map(student => student.id);
+    if (!sameOrder(currentIds, original) && !sameOrder(currentIds, desired)) {
+      latest = current.students;
+      return false;
+    }
+    const studentsById = new Map(current.students.map(student => [student.id, student]));
+    current.students = desired.map(id => studentsById.get(id));
+  });
+  savingOrder = false;
+  $('close').disabled = false;
+  if (modalType !== 'order' || !$('modal').open) return;
+  $('seatList').inert = false;
+  if (latest) {
+    seatingOrder = { groupId, original: latest.map(student => student.id), draft: [...latest] };
+    renderSeatList();
+    $('orderFeedback').textContent = 'El orden cambió en otro dispositivo. Ya puedes editar el orden más reciente.';
+  } else if (saved) {
+    $('modal').close();
+    notice('Orden de clase guardado.');
+  } else {
+    $('saveOrder').disabled = false;
+    $('orderFeedback').textContent = 'No se ha podido guardar el orden. Vuelve a intentarlo.';
+  }
+}
+
+$('modal').addEventListener('cancel', event => { if (savingOrder) event.preventDefault(); });
 $('form').onsubmit=async e=>{
   e.preventDefault();if(modalType==='excel')return;
+  if(modalType==='order'){await saveSeatingOrder();return;}
   const name=$('name').value.trim();if(!name){$('name').focus();return;}
   if(modalType==='group'){
     const names=$('names').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),first=$('first').value.trim();

@@ -7,6 +7,8 @@ Web en español para pasar los deberes de una clase, alumno a alumno. Funciona e
 3. Pulsa **Nueva tarea** cada vez que asignes otros deberes a la clase. Cada tarea se asigna a todos los alumnos de esa clase.
 4. Desde **Excel** puedes descargar la clase completa en formato XLSX. Con **Vincular un Excel** en Chrome o Edge de escritorio, elige un archivo dedicado a la clase. Cada respuesta actualiza ese archivo. Mantén el libro cerrado mientras pasas deberes. Si el navegador vuelve a pedir permiso, usa **Excel → Sincronizar**.
 
+Puedes cambiar la disposición de cada clase desde **Orden de clase**. Usa las flechas para subir o bajar a un alumno, o elige su posición en la lista. Al guardar, el repaso, el registro y el Excel siguen ese orden. Las respuestas se conservan y la siguiente tarjeta será la primera pendiente en la nueva lista.
+
 La nota es **10 × entregas con «Sí» ÷ tareas asignadas**. Tres entregas de cuatro tareas dan 7,5. Las respuestas pendientes se distinguen de las negativas en la web y quedan en blanco en el libro. La nota es provisional mientras quede alguna pendiente. Las columnas de resumen contienen fórmulas de Excel.
 
 ## Usar la misma cuenta en varios dispositivos

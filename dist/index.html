@@ -28,6 +28,7 @@
     <div class="filters">
       <div class="selectbox"><span data-icon="group"></span><select id="groups" aria-label="Clase"></select><span data-icon="chevron"></span></div>
       <div class="selectbox"><span data-icon="book"></span><select id="tasks" aria-label="Tarea"></select><span data-icon="chevron"></span></div>
+      <button class="textbtn" id="orderStudents"><span data-icon="order"></span> Orden de clase</button>
       <button class="textbtn" id="newGroup"><span data-icon="plus"></span> Crear clase</button>
     </div>
     <section id="review" class="layout">
@@ -52,6 +53,6 @@
     <div class="dialogtop"><h2 id="accountTitle">Iniciar sesión</h2><button type="button" class="close" id="closeAccount" aria-label="Cerrar">×</button></div>
     <div id="accountBody"></div><p id="accountFeedback" role="status"></p>
   </dialog>
-  <dialog id="modal"><form id="form"><div class="dialogtop"><h2 id="dialogTitle"></h2><button type="button" class="close" id="close" aria-label="Cerrar">×</button></div><div id="fields"></div><div id="dialogActions"></div></form></dialog>
+  <dialog id="modal" aria-labelledby="dialogTitle"><form id="form"><div class="dialogtop"><h2 id="dialogTitle"></h2><button type="button" class="close" id="close" aria-label="Cerrar">×</button></div><div id="fields"></div><div id="dialogActions"></div></form></dialog>
   <div id="msg" role="status"></div>
 </body></html>
