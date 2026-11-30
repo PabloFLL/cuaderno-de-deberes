@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>Pasa · Cuaderno de deberes</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="excel.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="top">
+    <a class="brand" href="#" aria-label="Pasa, ir al repaso"><img src="icon.svg" alt="">Pasa<span>.</span></a>
+    <nav aria-label="Vistas"><button data-view="review" aria-current="page">Repaso</button><button data-view="register">Registro</button></nav>
+    <button class="export" id="excel"><span data-icon="sheet"></span> Excel <span data-icon="chevron"></span></button>
+  </div></header>
+  <main>
+    <div class="eyebrow dateline"><i></i> CUADERNO DOCENTE <b> / </b> <span id="today"></span></div>
+    <div class="heading"><div><h1 id="title">Pasar deberes<span>.</span></h1><p id="intro">Una tarjeta por alumno. Marca y pasa al siguiente.</p></div><button class="dark" id="newTask"><span data-icon="plus"></span> Nueva tarea</button></div>
+    <div class="filters">
+      <div class="selectbox"><span data-icon="group"></span><select id="groups" aria-label="Clase"></select><span data-icon="chevron"></span></div>
+      <div class="selectbox"><span data-icon="book"></span><select id="tasks" aria-label="Tarea"></select><span data-icon="chevron"></span></div>
+      <button class="textbtn" id="newGroup"><span data-icon="plus"></span> Crear clase</button>
+    </div>
+    <section id="review" class="layout">
+      <div><div class="stack"><article class="flash">
+        <div class="cardhead"><span class="eyebrow"><span data-icon="cards"></span> FICHA DE ALUMNO</span><span id="position" class="position"></span></div>
+        <div id="person" class="person" aria-live="polite"></div>
+        <div class="answers" id="answers"><button class="no" data-answer="no"><span data-icon="x"></span> No <kbd>←</kbd></button><button class="yes" data-answer="yes"><span data-icon="check"></span> Sí <kbd>→</kbd></button></div>
+      </article></div>
+      <div class="under"><button class="textbtn" id="undo"><span data-icon="undo"></span> Deshacer</button><span class="shortcut"><kbd>←</kbd><kbd>→</kbd> para responder</span></div></div>
+      <aside><div class="paneltitle"><span class="eyebrow">ESTA TAREA</span><span data-icon="chart"></span></div><h2>Progreso</h2>
+        <div class="amount"><strong id="reviewed">0</strong><span id="total"></span></div>
+        <div class="bar" id="progressbar" role="progressbar" aria-label="Alumnos revisados" aria-valuemin="0"><i></i></div>
+        <ul class="counts"><li><i class="dot green"></i>Con deberes<strong id="yesCount"></strong></li><li><i class="dot rose"></i>Sin deberes<strong id="noCount"></strong></li><li><i class="dot gray"></i>Pendientes<strong id="pendingCount"></strong></li></ul>
+        <button class="reglink" data-view="register">Ver registro <span data-icon="arrow"></span></button>
+      </aside>
+    </section>
+    <section id="register" hidden><div class="tablewrap"><table><thead><tr><th>Alumno</th><th>Tarea seleccionada</th><th>Entregas / tareas</th><th>Nota / 10</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">Nota = 10 × entregas con «Sí» ÷ tareas asignadas. El asterisco indica que quedan respuestas pendientes.</p></section>
+    <footer><span><i></i><span id="saveState">Guardado en este navegador</span></span><span id="groupFoot"></span></footer>
+  </main>
+  <dialog id="modal"><form id="form"><div class="dialogtop"><h2 id="dialogTitle"></h2><button type="button" class="close" id="close" aria-label="Cerrar">×</button></div><div id="fields"></div><div id="dialogActions"></div></form></dialog>
+  <div id="msg" role="status"></div>
+</body></html>
