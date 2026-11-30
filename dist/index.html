@@ -8,15 +8,21 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="excel.js"></script>
+  <script defer src="vendor/supabase-2.120.0.js"></script>
+  <script defer src="account-config.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="account.js"></script>
 </head>
 <body>
   <header><div class="top">
     <a class="brand" href="#" aria-label="Pasa, ir al repaso"><img src="icon.svg" alt="">Pasa<span>.</span></a>
     <nav aria-label="Vistas"><button data-view="review" aria-current="page">Repaso</button><button data-view="register">Registro</button></nav>
-    <button class="export" id="excel"><span data-icon="sheet"></span> Excel <span data-icon="chevron"></span></button>
+    <div class="top-actions">
+      <button class="export" id="excel"><span data-icon="sheet"></span> Excel <span data-icon="chevron"></span></button>
+      <button class="account-button" id="account">Entrar</button>
+    </div>
   </div></header>
-  <main>
+  <main id="notebook">
     <div class="eyebrow dateline"><i></i> CUADERNO DOCENTE <b> / </b> <span id="today"></span></div>
     <div class="heading"><div><h1 id="title">Pasar deberes<span>.</span></h1><p id="intro">Una tarjeta por alumno. Marca y pasa al siguiente.</p></div><button class="dark" id="newTask"><span data-icon="plus"></span> Nueva tarea</button></div>
     <div class="filters">
@@ -41,6 +47,11 @@
     <section id="register" hidden><div class="tablewrap"><table><thead><tr><th>Alumno</th><th>Tarea seleccionada</th><th>Entregas / tareas</th><th>Nota / 10</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">Nota = 10 × entregas con «Sí» ÷ tareas asignadas. El asterisco indica que quedan respuestas pendientes.</p></section>
     <footer><span><i></i><span id="saveState">Guardado en este navegador</span></span><span id="groupFoot"></span></footer>
   </main>
+  <section id="accountLoading" hidden aria-live="polite"><h2>Tu cuaderno</h2><p id="loadingText">Abriendo la cuenta…</p><button id="retryCloud" class="dark" hidden>Volver a intentar</button></section>
+  <dialog id="accountDialog">
+    <div class="dialogtop"><h2 id="accountTitle">Iniciar sesión</h2><button type="button" class="close" id="closeAccount" aria-label="Cerrar">×</button></div>
+    <div id="accountBody"></div><p id="accountFeedback" role="status"></p>
+  </dialog>
   <dialog id="modal"><form id="form"><div class="dialogtop"><h2 id="dialogTitle"></h2><button type="button" class="close" id="close" aria-label="Cerrar">×</button></div><div id="fields"></div><div id="dialogActions"></div></form></dialog>
   <div id="msg" role="status"></div>
 </body></html>

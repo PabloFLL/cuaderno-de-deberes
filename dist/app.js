@@ -30,9 +30,18 @@ catch{storageOK=false;data=data || initial();}
 let selected;
 try{selected=JSON.parse(sessionStorage.getItem('pasa.selection')||'{}');}catch{selected={};}
 let gid=selected.group,tid=selected.task,view='review',modalType='',messageTimer;
-const group=()=>data.groups.find(g=>g.id===gid)||data.groups[0];
+const group=()=>data.groups.find(g=>g.id===gid)||data.groups.find(g=>!g.demo)||data.groups[0];
 const task=()=>group().tasks.find(t=>t.id===tid)||group().tasks.at(-1);
 const statuses=new Map();
+let accountId=null, cloudReady=false, cloudBusy=false;
+let cloudRevision=0;
+function showSaveState(){
+  const local=storageOK?'Guardado en este navegador':'Guardado local no disponible · Descarga el Excel';
+  const state=accountId?(cloudBusy?'Guardando en tu cuenta…':'Guardado en tu cuenta'):local;
+  $('saveState').textContent=[state,statuses.get(gid)].filter(Boolean).join(' · ');
+  document.querySelectorAll('#answers button, #rows select, #newTask, #newGroup').forEach(button=>button.disabled=cloudBusy);
+  $('undo').disabled=cloudBusy || !task().history.length;
+}
 const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
 const date=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'});
 $('today').textContent=date.format(new Date()).toLocaleUpperCase('es');
@@ -66,7 +75,7 @@ function render(){
   }
   $('undo').disabled=!t.history.length;
   $('groupFoot').textContent=g.demo?'Clase de ejemplo · Datos ficticios':g.name+' · '+students.length+' alumnos';
-  $('saveState').textContent=storageOK?(statuses.get(gid)||'Guardado en este navegador'):'Guardado local no disponible · Descarga el Excel';
+  showSaveState();
   if(!review)renderRows(g,t);
 }
 function renderRows(g,t){
@@ -81,27 +90,38 @@ function renderRows(g,t){
   }
 }
 function locked(name,action){return navigator.locks?navigator.locks.request(name,action):Promise.resolve().then(action);}
-async function change(groupId,edit){
+async function change(groupId,edit,afterSave){
+  if(accountId)return changeCloud(groupId,edit,afterSave);
   try{
-    await locked('pasa-data',()=>{
+    return await locked('pasa-data',()=>{
+      if(accountId)return false;
       if(storageOK)data=read()||data;
-      const result=edit(data.groups.find(g=>g.id===groupId));
-      if(result===false){render();return;}
+      const result=edit(data.groups.find(g=>g.id===groupId),data);
+      if(result===false){render();return true;}
       try{localStorage.setItem(storageKey,JSON.stringify(data));storageOK=true;}catch{storageOK=false;notice('El navegador no ha podido guardar. Descarga una copia de Excel.');}
-      render();if(groupId)queueExcel(groupId);
+      afterSave?.();render();if(groupId)queueExcel(groupId);return true;
     });
   }catch{notice('No se pudo guardar el cambio. Revisa el registro antes de continuar.');render();}
 }
-function answer(studentId,value,taskId=tid,groupId=gid){
+function answer(studentId,value,taskId=tid,groupId=gid,onlyPending=false){
   return change(groupId,g=>{
     const t=g.tasks.find(x=>x.id===taskId),old=t.answers[studentId]||'';
-    if(old===value)return false;
+    if(old===value || (onlyPending && old))return false;
     t.history.push({studentId,old});
     if(value)t.answers[studentId]=value;else delete t.answers[studentId];
   });
 }
-function mark(value){const s=group().students.find(s=>!task().answers[s.id]);if(s)answer(s.id,value);}
-function undo(){const taskId=tid;change(gid,g=>{const t=g.tasks.find(x=>x.id===taskId),last=t.history.pop();if(!last)return false;if(last.old)t.answers[last.studentId]=last.old;else delete t.answers[last.studentId];});}
+function mark(value){const s=group().students.find(s=>!task().answers[s.id]);if(s)answer(s.id,value,tid,gid,true);}
+function undo(){
+  const taskId=tid, previous=task().history.at(-1), length=task().history.length;
+  if(!previous)return;
+  change(gid,g=>{
+    const t=g.tasks.find(x=>x.id===taskId),last=t.history.at(-1);
+    if(t.history.length!==length || last.studentId!==previous.studentId || last.old!==previous.old)return false;
+    t.history.pop();
+    if(last.old)t.answers[last.studentId]=last.old;else delete t.answers[last.studentId];
+  });
+}
 document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>mark(b.dataset.answer));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 document.querySelector('.brand').onclick=e=>{e.preventDefault();setView('review');};
@@ -110,10 +130,10 @@ $('tasks').onchange=e=>{tid=e.target.value;render();};
 $('undo').onclick=undo;
 $('rows').onchange=e=>{if(e.target.dataset.student)answer(e.target.dataset.student,e.target.value);};
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('modal').open||view!=='review'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||$('notebook').hidden||view!=='review'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();mark(e.key==='ArrowRight'?'yes':'no');}
 });
-window.addEventListener('storage',e=>{if(e.key===storageKey&&e.newValue){try{data=JSON.parse(e.newValue);render();}catch{}}});
+window.addEventListener('storage',e=>{if(!accountId&&e.key===storageKey&&e.newValue){try{data=JSON.parse(e.newValue);render();}catch{}}});
 function dialog(type,title,content,actions){
   modalType=type;$('dialogTitle').textContent=title;$('fields').innerHTML=content;$('dialogActions').innerHTML=actions;$('modal').showModal();
 }
@@ -127,9 +147,11 @@ $('form').onsubmit=async e=>{
   if(modalType==='group'){
     const names=$('names').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),first=$('first').value.trim();
     if(!names.length||!first){notice('Escribe al menos un alumno y una tarea.');return;}
-    const g=makeGroup(name,names,first);await change(null,()=>{data.groups.push(g);gid=g.id;tid=g.tasks[0].id;view='review';});
+    const g=makeGroup(name,names,first);
+    if(!await change(null,(_,book)=>{book.groups.push(g);},()=>{gid=g.id;tid=g.tasks[0].id;view='review';}))return;
   }else{
-    const t=newTask(name);await change(gid,g=>{g.tasks.push(t);tid=t.id;view='review';});
+    const t=newTask(name);
+    if(!await change(gid,g=>{g.tasks.push(t);},()=>{tid=t.id;view='review';}))return;
   }
   $('modal').close();
 };
@@ -140,25 +162,30 @@ function handles(){
   return dbPromise;
 }
 async function fileEntry(id,handle){
+  if(accountId)id=accountId+':'+id;
   const db=await handles();
   return new Promise((res,rej)=>{const tx=db.transaction('files',handle?'readwrite':'readonly'),store=tx.objectStore('files');
     const req=handle?store.put(handle,id):store.get(id);tx.oncomplete=()=>res(req.result);tx.onabort=()=>rej(tx.error);tx.onerror=()=>rej(tx.error);
   });
 }
-function status(id,text){statuses.set(id,text);if(gid===id)$('saveState').textContent=text;}
+function status(id,text){statuses.set(id,text);if(gid===id)showSaveState();}
 async function checkLink(id){
   if(!supportsLink)return;
   try{const h=await fileEntry(id);if(h)queueExcel(id);}catch{}
 }
 function queueExcel(id){
   if(!supportsLink)return Promise.resolve();
-  return locked('pasa-excel-'+id,async()=>{
+  const owner=accountId;
+  return locked('pasa-excel-'+(owner||'local')+id,async()=>{
+    if(owner!==accountId)return;
     let handle;
     try{
       handle=await fileEntry(id);if(!handle)return;
+      if(owner!==accountId)return;
       if(await handle.queryPermission({mode:'readwrite'})!=='granted'){status(id,'Excel pendiente · Pulsa Excel para reanudar');return;}
+      if(owner!==accountId)return;
       status(id,'Guardando en Excel…');
-      const latest=(storageOK?read():null)||data,g=latest.groups.find(x=>x.id===id);
+      const latest=(!owner&&storageOK?read():null)||data,g=latest.groups.find(x=>x.id===id);
       const writer=await handle.createWritable();await writer.write(buildWorkbook(g));await writer.close();
       status(id,'Guardado en Excel · '+handle.name);
     }catch{if(handle)status(id,'Excel pendiente · Cierra el archivo y reintenta');}
@@ -182,4 +209,4 @@ $('excel').onclick=async()=>{
   }catch(e){if(e.name!=='AbortError')notice('No se pudo vincular el archivo. Puedes descargar una copia.');}};
   if(h){const retry=tag('button','Sincronizar '+h.name,'fileaction');retry.type='button';area.prepend(retry);retry.onclick=async()=>{try{if(await h.requestPermission({mode:'readwrite'})==='granted'){await queueExcel(id);$('modal').close();}else notice('Se necesita permiso de escritura para actualizar el Excel.');}catch{notice('No se pudo acceder al archivo. Puedes vincular otro.');}};}
 };
-render();checkLink(gid);
+render();

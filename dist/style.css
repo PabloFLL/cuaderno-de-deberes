@@ -3,3 +3,18 @@
 @media(max-width:760px){.top,main{padding-inline:19px}.top{height:62px;gap:15px}.brand{font-size:30px}.brand img{width:30px}.export{padding:8px}.layout{grid-template-columns:1fr;gap:17px}.dateline{margin-top:27px}.heading p{font-size:14px}.filters{margin:20px 0 17px}.person{min-height:199px}aside{padding:18px 20px}.counts{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.counts li{margin:2px 0;font-size:12px}.amount strong{font-size:36px}aside h2{margin-bottom:12px}.bar{margin:10px 0 15px}.reglink{margin-top:13px}.flash{padding:18px}.heading .dark{padding:9px;font-size:12px}.tablewrap td,.tablewrap th{padding:9px}nav{gap:0}nav button{padding:6px 9px}.selectbox select{max-width:230px}}
 @media(max-width:430px){.top{gap:8px}.top,main{padding-inline:14px}.heading{align-items:flex-start}.heading .dark{margin-top:6px}.filters{gap:6px}.selectbox select{max-width:200px}.answers kbd,.shortcut{display:none}.brand img{margin-right:2px}.person h2{font-size:42px}.dateline{font-size:9px;gap:7px}td select{max-width:100px}th,td{font-size:12px}.heading p{max-width:220px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.account-button{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;font-weight:650;white-space:nowrap;background:#fffdf8}
+.account-button:hover{background:#e9eae2}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.top-actions .export{margin:0}
+#accountLoading{margin:60px auto;padding:0 20px;max-width:600px;text-align:center}
+#accountLoading h2{font:normal 42px/1.1 Georgia,serif;letter-spacing:-.04em;margin-bottom:12px}
+#retryCloud{margin:20px auto}
+.account-submit{margin:16px 0}
+#accountBody>p,#accountFeedback{color:var(--muted);font-size:14px}
+#accountFeedback:empty{display:none}
+#accountFeedback.error{color:#954c3c}
+@media(max-width:760px){.account-button{padding:8px;font-size:13px}}
+@media(max-width:430px){.top-actions{gap:4px}.top-actions .export{gap:4px;padding:7px}.export>span:last-child{display:none}.account-button{padding:7px}.top .brand{font-size:27px}.top nav button{padding-inline:6px}}
+@media(max-width:365px){.top{height:auto;flex-wrap:wrap;padding-block:9px;row-gap:5px}.top nav{order:1;flex-basis:100%}}
